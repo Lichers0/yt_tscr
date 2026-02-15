@@ -60,9 +60,10 @@ export function buildTimedTextUrl(baseUrl: string, tlang?: string): string {
 
 /**
  * Try to extract ytInitialPlayerResponse from page scripts.
+ * Searches for multiple known patterns used by YouTube.
  */
 export function getPlayerResponseFromPage(): any | null {
-  // Try direct window property first (most reliable)
+  // Try direct window property first (works in MAIN world, not in ISOLATED)
   try {
     const win = window as any;
     if (win.ytInitialPlayerResponse) {
@@ -70,37 +71,67 @@ export function getPlayerResponseFromPage(): any | null {
     }
   } catch {}
 
-  // Fallback: parse from script tags
+  // Fallback: parse from script tags using multiple patterns
+  const patterns = [
+    /ytInitialPlayerResponse\s*=\s*/,
+    /var\s+ytInitialPlayerResponse\s*=\s*/,
+    /window\["ytInitialPlayerResponse"\]\s*=\s*/,
+  ];
+
   const scripts = document.querySelectorAll('script');
   for (const script of scripts) {
     const text = script.textContent ?? '';
-    const idx = text.indexOf('ytInitialPlayerResponse');
-    if (idx === -1) continue;
+    for (const pattern of patterns) {
+      const match = pattern.exec(text);
+      if (!match) continue;
 
-    // Find the start of the JSON object
-    const jsonStart = text.indexOf('{', idx);
-    if (jsonStart === -1) continue;
+      const jsonStart = text.indexOf('{', match.index + match[0].length);
+      if (jsonStart === -1) continue;
 
-    // Balance braces to find the end
-    let depth = 0;
-    let jsonEnd = -1;
-    for (let i = jsonStart; i < text.length; i++) {
-      if (text[i] === '{') depth++;
-      else if (text[i] === '}') depth--;
-      if (depth === 0) {
-        jsonEnd = i + 1;
-        break;
-      }
-    }
-    if (jsonEnd === -1) continue;
-
-    try {
-      return JSON.parse(text.substring(jsonStart, jsonEnd));
-    } catch {
-      continue;
+      const extracted = extractJsonObject(text, jsonStart);
+      if (extracted) return extracted;
     }
   }
   return null;
+}
+
+/**
+ * Extract a balanced JSON object from a string starting at the given index.
+ */
+function extractJsonObject(text: string, start: number): any | null {
+  let depth = 0;
+  let end = -1;
+  for (let i = start; i < text.length; i++) {
+    if (text[i] === '{') depth++;
+    else if (text[i] === '}') depth--;
+    if (depth === 0) {
+      end = i + 1;
+      break;
+    }
+  }
+  if (end === -1) return null;
+  try {
+    return JSON.parse(text.substring(start, end));
+  } catch {
+    return null;
+  }
+}
+
+/**
+ * Parse json3 subtitle response into segments.
+ */
+function parseJson3Events(data: any): SubtitleSegment[] {
+  const events = data?.events;
+  if (!Array.isArray(events)) return [];
+
+  return events
+    .filter((e: any) => e.segs && e.tStartMs !== undefined)
+    .map((e: any) => ({
+      start: e.tStartMs / 1000,
+      duration: (e.dDurationMs ?? 0) / 1000,
+      text: e.segs.map((s: any) => s.utf8 ?? '').join(''),
+    }))
+    .filter((s: SubtitleSegment) => s.text.trim().length > 0);
 }
 
 /**
@@ -114,16 +145,20 @@ export async function fetchSubtitleSegments(
   const response = await fetch(url);
   if (!response.ok) throw new Error(`Failed to fetch subtitles: ${response.status}`);
 
-  const data = await response.json();
-  const events = data?.events;
-  if (!Array.isArray(events)) return [];
+  return parseJson3Events(await response.json());
+}
 
-  return events
-    .filter((e: any) => e.segs && e.tStartMs !== undefined)
-    .map((e: any) => ({
-      start: e.tStartMs / 1000,
-      duration: (e.dDurationMs ?? 0) / 1000,
-      text: e.segs.map((s: any) => s.utf8 ?? '').join(''),
-    }))
-    .filter((s: SubtitleSegment) => s.text.trim().length > 0);
+/**
+ * Fetch subtitle segments from a full timedtext URL (e.g. intercepted by webRequest).
+ * Ensures fmt=json3 is set on the URL.
+ */
+export async function fetchSubtitleSegmentsFromUrl(
+  rawUrl: string,
+): Promise<SubtitleSegment[]> {
+  const url = new URL(rawUrl);
+  url.searchParams.set('fmt', 'json3');
+  const response = await fetch(url.toString());
+  if (!response.ok) throw new Error(`Failed to fetch subtitles: ${response.status}`);
+
+  return parseJson3Events(await response.json());
 }

@@ -27,6 +27,38 @@ chrome.runtime.onMessage.addListener((message, sender, sendResponse) => {
   }
 });
 
+// Intercept timedtext requests to capture subtitle URLs
+chrome.webRequest.onBeforeRequest.addListener(
+  (details) => {
+    if (details.tabId < 0) return;
+    try {
+      const url = new URL(details.url);
+      const videoId = url.searchParams.get('v') || undefined;
+      // Broadcast intercepted URL to side panel
+      chrome.runtime.sendMessage({
+        type: 'TIMEDTEXT_URL',
+        url: details.url,
+        videoId,
+      }).catch(() => {}); // Side panel may not be open
+    } catch {}
+  },
+  { urls: ['*://www.youtube.com/api/timedtext*'] },
+);
+
+// Notify panel on hard page reload (tabs.onUpdated fires for full navigations)
+chrome.tabs.onUpdated.addListener((tabId, changeInfo, tab) => {
+  if (
+    changeInfo.status === 'complete' &&
+    tab.url?.includes('youtube.com/watch')
+  ) {
+    const videoId = new URL(tab.url).searchParams.get('v') || undefined;
+    chrome.runtime.sendMessage({
+      type: 'VIDEO_CHANGED',
+      videoId,
+    }).catch(() => {});
+  }
+});
+
 // Enable side panel for YouTube tabs
 chrome.sidePanel.setPanelBehavior({ openPanelOnActionClick: true });
 

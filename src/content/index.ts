@@ -59,6 +59,9 @@ document.addEventListener('yt-navigate-finish', () => {
   if (window.location.pathname === '/watch') {
     removePlayerButton();
     init();
+    // Notify side panel about video change
+    const videoId = new URLSearchParams(window.location.search).get('v') || undefined;
+    chrome.runtime.sendMessage({ type: 'VIDEO_CHANGED', videoId }).catch(() => {});
   }
 });
 
