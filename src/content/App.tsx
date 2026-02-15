@@ -1,4 +1,4 @@
-import { useState, useCallback } from 'react';
+import { useState, useCallback, useMemo, useEffect } from 'react';
 import { useSubtitles } from './hooks/useSubtitles';
 import { useTranslation } from './hooks/useTranslation';
 import { useVideoSync } from './hooks/useVideoSync';
@@ -7,6 +7,7 @@ import Toolbar, { type ExportFormat } from './components/Toolbar';
 import TranslateDropdown from './components/TranslateDropdown';
 import SubtitleList from './components/SubtitleList';
 import { formatTXT, formatSRT, formatVTT } from './utils/formatters';
+import { shortenSegments, extendSegments } from './utils/segment-transform';
 
 interface AppProps {
   onClose: () => void;
@@ -34,8 +35,21 @@ export default function App({ onClose }: AppProps) {
     clearTranslation,
   } = useTranslation(baseUrl, translationLanguages);
 
-  // Use translated segments when available, otherwise original
-  const displaySegments = translatedSegments ?? segments;
+  // Base segments: translated if available, otherwise original
+  const baseSegments = useMemo(
+    () => translatedSegments ?? segments,
+    [translatedSegments, segments],
+  );
+
+  // Display segments after shorten/extend transforms
+  const [displaySegments, setDisplaySegments] = useState(baseSegments);
+  // Whether showing original (false) or translated (true) segments
+  const [showTranslated, setShowTranslated] = useState(false);
+
+  // Reset display segments when base changes
+  useEffect(() => {
+    setDisplaySegments(baseSegments);
+  }, [baseSegments]);
 
   const { currentTime, seekTo } = useVideoSync();
 
@@ -83,11 +97,30 @@ export default function App({ onClose }: AppProps) {
     navigator.clipboard.writeText(content);
   }, [getFormattedContent]);
 
-  // Placeholder handlers for future tasks
   const onTranslate = useCallback(() => setShowTranslateDropdown((v) => !v), []);
-  const onToggleDisplay = useCallback(() => {}, []);
-  const onShorten = useCallback(() => {}, []);
-  const onExtend = useCallback(() => {}, []);
+
+  // Toggle between original and translated segments
+  const onToggleDisplay = useCallback(() => {
+    setShowTranslated((prev) => {
+      const next = !prev;
+      if (next && translatedSegments) {
+        setDisplaySegments(translatedSegments);
+      } else {
+        setDisplaySegments(segments);
+      }
+      return next;
+    });
+  }, [segments, translatedSegments]);
+
+  // Split segments at sentence boundaries
+  const onShorten = useCallback(() => {
+    setDisplaySegments((prev) => shortenSegments(prev));
+  }, []);
+
+  // Merge adjacent segments into longer blocks
+  const onExtend = useCallback(() => {
+    setDisplaySegments((prev) => extendSegments(prev));
+  }, []);
   const onOpenSettings = useCallback(() => setShowSettings((v) => !v), []);
 
   // Render body content based on current state
