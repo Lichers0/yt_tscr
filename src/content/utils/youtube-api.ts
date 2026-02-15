@@ -135,6 +135,19 @@ function parseJson3Events(data: any): SubtitleSegment[] {
 }
 
 /**
+ * Safely parse JSON from a fetch response, returning null for empty/invalid bodies.
+ */
+async function safeJsonParse(response: Response): Promise<any | null> {
+  const text = await response.text();
+  if (!text) return null;
+  try {
+    return JSON.parse(text);
+  } catch {
+    return null;
+  }
+}
+
+/**
  * Fetch subtitle segments from YouTube's timed text API.
  */
 export async function fetchSubtitleSegments(
@@ -142,10 +155,12 @@ export async function fetchSubtitleSegments(
   tlang?: string,
 ): Promise<SubtitleSegment[]> {
   const url = buildTimedTextUrl(baseUrl, tlang);
-  const response = await fetch(url);
+  const response = await fetch(url, { credentials: 'include' });
   if (!response.ok) throw new Error(`Failed to fetch subtitles: ${response.status}`);
 
-  return parseJson3Events(await response.json());
+  const data = await safeJsonParse(response);
+  if (!data) throw new Error('Empty response from YouTube');
+  return parseJson3Events(data);
 }
 
 /**
@@ -157,8 +172,10 @@ export async function fetchSubtitleSegmentsFromUrl(
 ): Promise<SubtitleSegment[]> {
   const url = new URL(rawUrl);
   url.searchParams.set('fmt', 'json3');
-  const response = await fetch(url.toString());
+  const response = await fetch(url.toString(), { credentials: 'include' });
   if (!response.ok) throw new Error(`Failed to fetch subtitles: ${response.status}`);
 
-  return parseJson3Events(await response.json());
+  const data = await safeJsonParse(response);
+  if (!data) throw new Error('Empty response from YouTube');
+  return parseJson3Events(data);
 }

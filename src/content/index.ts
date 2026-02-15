@@ -1,9 +1,21 @@
 import { injectPlayerButton, removePlayerButton } from './utils/dom-inject';
+import { fetchSubtitleSegments, fetchSubtitleSegmentsFromUrl } from './utils/youtube-api';
 
-chrome.runtime.onMessage.addListener((message) => {
+chrome.runtime.onMessage.addListener((message, _sender, sendResponse) => {
   if (message.type === 'SEEK_TO') {
     const video = document.querySelector('video');
     if (video) video.currentTime = message.time;
+    return;
+  }
+
+  if (message.type === 'FETCH_SUBTITLES') {
+    const promise = message.url
+      ? fetchSubtitleSegmentsFromUrl(message.url)
+      : fetchSubtitleSegments(message.baseUrl, message.tlang);
+    promise
+      .then((segments) => sendResponse({ segments }))
+      .catch((err) => sendResponse({ error: err.message }));
+    return true; // async response
   }
 });
 

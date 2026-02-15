@@ -1,11 +1,10 @@
 import { useState, useEffect, useCallback, useRef } from 'react';
-import {
-  fetchSubtitleSegments,
-  fetchSubtitleSegmentsFromUrl,
-  type CaptionTrack,
-  type TranslationLanguage,
-  type SubtitleSegment,
+import type {
+  CaptionTrack,
+  TranslationLanguage,
+  SubtitleSegment,
 } from '../utils/youtube-api';
+import { fetchSubtitlesViaContent } from '../utils/fetch-via-content';
 
 const RETRY_DELAY_MS = 2000;
 
@@ -79,8 +78,7 @@ export function useSubtitles() {
       }
 
       if (message.type === 'TIMEDTEXT_URL' && message.url) {
-        // Intercepted a real timedtext URL — fetch subtitles directly
-        fetchSubtitleSegmentsFromUrl(message.url)
+        fetchSubtitlesViaContent({ url: message.url })
           .then((segs) => {
             setSegments(segs);
             setError(null);
@@ -94,7 +92,7 @@ export function useSubtitles() {
     return () => chrome.runtime.onMessage.removeListener(handler);
   }, [resetForNewVideo, requestSubtitleData]);
 
-  // Fetch segments when track selection changes
+  // Fetch segments when track selection changes (via content script)
   useEffect(() => {
     if (tracks.length === 0) return;
     const track = tracks[selectedTrackIndex];
@@ -102,7 +100,7 @@ export function useSubtitles() {
 
     setLoading(true);
     setError(null);
-    fetchSubtitleSegments(track.baseUrl)
+    fetchSubtitlesViaContent({ baseUrl: track.baseUrl })
       .then(setSegments)
       .catch((e) => setError(e.message))
       .finally(() => setLoading(false));

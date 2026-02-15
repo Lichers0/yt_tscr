@@ -11,4 +11,5 @@ export type MessageType =
   | { type: 'OPEN_SIDE_PANEL' }
   | { type: 'DOWNLOAD'; content: string; filename: string; mimeType: string }
   | { type: 'VIDEO_CHANGED'; videoId?: string }
-  | { type: 'TIMEDTEXT_URL'; url: string; videoId?: string };
+  | { type: 'TIMEDTEXT_URL'; url: string; videoId?: string }
+  | { type: 'FETCH_SUBTITLES'; baseUrl?: string; tlang?: string; url?: string };

@@ -1,5 +1,6 @@
 import { useState, useCallback } from 'react';
-import { fetchSubtitleSegments, type SubtitleSegment, type TranslationLanguage } from '../utils/youtube-api';
+import type { SubtitleSegment, TranslationLanguage } from '../utils/youtube-api';
+import { fetchSubtitlesViaContent } from '../utils/fetch-via-content';
 
 // Hook to manage subtitle translation state
 export function useTranslation(baseUrl: string, translationLanguages: TranslationLanguage[]) {
@@ -13,7 +14,7 @@ export function useTranslation(baseUrl: string, translationLanguages: Translatio
     setError(null);
     setTargetLang(langCode);
     try {
-      const segments = await fetchSubtitleSegments(baseUrl, langCode);
+      const segments = await fetchSubtitlesViaContent({ baseUrl, tlang: langCode });
       setTranslatedSegments(segments);
     } catch (e) {
       setTranslatedSegments(null);
