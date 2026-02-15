@@ -1,12 +1,28 @@
 import { injectPlayerButton, removePlayerButton } from './utils/dom-inject';
 import { fetchSubtitleSegments, fetchSubtitleSegmentsFromUrl } from './utils/youtube-api';
 
+// Check if extension context is still valid
+function isContextValid(): boolean {
+  try {
+    return !!chrome.runtime?.id;
+  } catch {
+    return false;
+  }
+}
+
+// Safe wrapper for chrome.runtime.sendMessage
+function safeSendMessage(message: any): void {
+  if (!isContextValid()) return;
+  chrome.runtime.sendMessage(message).catch(() => {});
+}
+
 // Idempotency guard: prevent double initialization on programmatic injection
 const w = window as any;
 if (!w.__yt_tscr_content_loaded) {
   w.__yt_tscr_content_loaded = true;
 
   chrome.runtime.onMessage.addListener((message, _sender, sendResponse) => {
+    if (!isContextValid()) return;
     if (message.type === 'PING') {
       sendResponse({ ok: true });
       return;
@@ -35,18 +51,17 @@ if (!w.__yt_tscr_content_loaded) {
     if (!video) return;
 
     video.addEventListener('timeupdate', () => {
-      chrome.runtime.sendMessage({
+      safeSendMessage({
         type: 'TIME_UPDATE',
         currentTime: video.currentTime,
-      }).catch(() => {}); // Ignore if side panel not open
+      });
     });
   }
 
   function init() {
     const tryInject = () => {
       const button = injectPlayerButton(() => {
-        // Tell background to open side panel
-        chrome.runtime.sendMessage({ type: 'OPEN_SIDE_PANEL' });
+        safeSendMessage({ type: 'OPEN_SIDE_PANEL' });
       });
       if (!button) {
         setTimeout(tryInject, 1000);
@@ -64,7 +79,7 @@ if (!w.__yt_tscr_content_loaded) {
       init();
       // Notify side panel about video change
       const videoId = new URLSearchParams(window.location.search).get('v') || undefined;
-      chrome.runtime.sendMessage({ type: 'VIDEO_CHANGED', videoId }).catch(() => {});
+      safeSendMessage({ type: 'VIDEO_CHANGED', videoId });
     }
   });
 
