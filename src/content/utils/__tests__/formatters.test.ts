@@ -19,6 +19,12 @@ describe('formatTimestamp', () => {
     expect(formatTimestamp(0, 'vtt')).toBe('00:00:00.000');
     expect(formatTimestamp(62.5, 'vtt')).toBe('00:01:02.500');
   });
+
+  it('handles millisecond overflow at boundaries', () => {
+    expect(formatTimestamp(0.9999, 'srt')).toBe('00:00:01,000');
+    expect(formatTimestamp(59.9999, 'srt')).toBe('00:01:00,000');
+    expect(formatTimestamp(3599.9999, 'srt')).toBe('01:00:00,000');
+  });
 });
 
 describe('formatTXT', () => {
