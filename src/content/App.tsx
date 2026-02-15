@@ -2,9 +2,11 @@ import { useState, useCallback, useMemo, useEffect } from 'react';
 import { useSubtitles } from './hooks/useSubtitles';
 import { useTranslation } from './hooks/useTranslation';
 import { useVideoSync } from './hooks/useVideoSync';
+import { useSettings } from './hooks/useSettings';
 import Header from './components/Header';
 import Toolbar, { type ExportFormat } from './components/Toolbar';
 import TranslateDropdown from './components/TranslateDropdown';
+import Settings from './components/Settings';
 import SubtitleList from './components/SubtitleList';
 import { formatTXT, formatSRT, formatVTT } from './utils/formatters';
 import { shortenSegments, extendSegments } from './utils/segment-transform';
@@ -16,6 +18,8 @@ interface AppProps {
 const FORMAT_CYCLE: ExportFormat[] = ['txt', 'srt', 'vtt'];
 
 export default function App({ onClose }: AppProps) {
+  const { settings, updateSettings, loaded } = useSettings();
+
   const {
     tracks,
     segments,
@@ -53,11 +57,11 @@ export default function App({ onClose }: AppProps) {
 
   const { currentTime, seekTo } = useVideoSync();
 
-  const [showTimestamps, setShowTimestamps] = useState(true);
-  const [autoscroll, setAutoscroll] = useState(true);
-  const [format, setFormat] = useState<ExportFormat>('txt');
   const [showSettings, setShowSettings] = useState(false);
   const [showTranslateDropdown, setShowTranslateDropdown] = useState(false);
+
+  // Derive values from persisted settings
+  const { showTimestamps, autoscroll, format } = settings;
 
   // Format current segments based on selected export format
   const getFormattedContent = useCallback(() => {
@@ -72,15 +76,19 @@ export default function App({ onClose }: AppProps) {
   }, [displaySegments, format, showTimestamps]);
 
   // Toolbar action handlers
-  const onToggleTimestamps = useCallback(() => setShowTimestamps((v) => !v), []);
-  const onToggleAutoscroll = useCallback(() => setAutoscroll((v) => !v), []);
+  const onToggleTimestamps = useCallback(
+    () => updateSettings({ showTimestamps: !settings.showTimestamps }),
+    [updateSettings, settings.showTimestamps],
+  );
+  const onToggleAutoscroll = useCallback(
+    () => updateSettings({ autoscroll: !settings.autoscroll }),
+    [updateSettings, settings.autoscroll],
+  );
 
   const onCycleFormat = useCallback(() => {
-    setFormat((prev) => {
-      const idx = FORMAT_CYCLE.indexOf(prev);
-      return FORMAT_CYCLE[(idx + 1) % FORMAT_CYCLE.length];
-    });
-  }, []);
+    const idx = FORMAT_CYCLE.indexOf(settings.format);
+    updateSettings({ format: FORMAT_CYCLE[(idx + 1) % FORMAT_CYCLE.length] });
+  }, [updateSettings, settings.format]);
 
   const onDownload = useCallback(() => {
     const content = getFormattedContent();
@@ -180,6 +188,13 @@ export default function App({ onClose }: AppProps) {
             clearTranslation();
             setShowTranslateDropdown(false);
           }}
+        />
+      )}
+      {showSettings && (
+        <Settings
+          settings={settings}
+          onUpdate={updateSettings}
+          onClose={() => setShowSettings(false)}
         />
       )}
       {renderBody()}

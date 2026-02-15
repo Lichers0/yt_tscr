@@ -286,3 +286,60 @@
 .yt-tscr-translate-original:hover {
   background: rgba(0, 188, 212, 0.1);
 }
+
+/* Settings panel */
+.yt-tscr-settings {
+  padding: 14px;
+  border-top: 1px solid #2a2a4a;
+}
+
+.yt-tscr-settings-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin-bottom: 12px;
+  font-weight: 600;
+}
+
+.yt-tscr-settings-header button {
+  background: none;
+  border: none;
+  color: #e0e0e0;
+  cursor: pointer;
+  font-size: 16px;
+}
+
+.yt-tscr-settings-group {
+  margin-bottom: 10px;
+}
+
+.yt-tscr-settings-group label {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  color: #ccc;
+  font-size: 13px;
+  cursor: pointer;
+}
+
+.yt-tscr-settings-formats {
+  display: flex;
+  gap: 6px;
+  margin-top: 4px;
+}
+
+.yt-tscr-settings-formats button {
+  background: #2a2a4a;
+  border: 1px solid #3a3a5a;
+  color: #ccc;
+  padding: 4px 12px;
+  border-radius: 4px;
+  cursor: pointer;
+  font-size: 12px;
+}
+
+.yt-tscr-settings-formats button.active {
+  background: #00bcd4;
+  color: #1a1a2e;
+  border-color: #00bcd4;
+}
