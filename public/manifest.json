@@ -3,7 +3,7 @@
   "name": "YouTube Subtitle Downloader",
   "version": "1.2.1",
   "description": "Download and view YouTube subtitles with video sync",
-  "permissions": ["activeTab", "storage", "downloads", "sidePanel", "webRequest", "scripting"],
+  "permissions": ["activeTab", "storage", "downloads", "sidePanel", "webRequest", "scripting", "nativeMessaging"],
   "host_permissions": ["https://www.youtube.com/*"],
   "background": {
     "service_worker": "service-worker.js",
