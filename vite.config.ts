@@ -17,6 +17,6 @@ export default defineConfig({
       },
     },
     outDir: 'dist',
-    emptyDirFirst: true,
+    emptyOutDir: true,
   },
 });
