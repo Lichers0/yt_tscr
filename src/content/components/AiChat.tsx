@@ -1,7 +1,9 @@
 import { useEffect, useRef, useState, useCallback } from 'react';
 import { useAiChat } from '../hooks/useAiChat';
+import { checkConnection } from '../utils/native-messaging';
 import ChatMessage from './ChatMessage';
 import ChatInput, { SUMMARY_PROMPT } from './ChatInput';
+import NativeHostSetup from './NativeHostSetup';
 import { TrashIcon } from './icons';
 import type { SubtitleSegment } from '../utils/youtube-api';
 
@@ -12,6 +14,8 @@ interface AiChatProps {
   language: string;
 }
 
+type ConnectionState = 'checking' | 'connected' | 'not-connected';
+
 export default function AiChat({ videoId, segments, videoTitle, language }: AiChatProps) {
   const { messages, streaming, send, clearHistory } = useAiChat({
     videoId,
@@ -20,9 +24,17 @@ export default function AiChat({ videoId, segments, videoTitle, language }: AiCh
     language,
   });
 
+  const [connectionState, setConnectionState] = useState<ConnectionState>('checking');
   const listRef = useRef<HTMLDivElement>(null);
   const [confirmClear, setConfirmClear] = useState(false);
   const confirmTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+
+  // Check native host connection on mount
+  useEffect(() => {
+    checkConnection().then((connected) => {
+      setConnectionState(connected ? 'connected' : 'not-connected');
+    });
+  }, []);
 
   // Auto-scroll to bottom on new messages
   useEffect(() => {
@@ -57,12 +69,28 @@ export default function AiChat({ videoId, segments, videoTitle, language }: AiCh
     send(SUMMARY_PROMPT);
   }, [send]);
 
+  const handleConnected = useCallback(() => {
+    setConnectionState('connected');
+  }, []);
+
   if (!videoId || segments.length === 0) {
     return (
       <div className="yt-tscr-no-subtitles">
         Load subtitles first to use AI Chat
       </div>
     );
+  }
+
+  if (connectionState === 'checking') {
+    return (
+      <div className="yt-tscr-no-subtitles">
+        Checking AI host connection...
+      </div>
+    );
+  }
+
+  if (connectionState === 'not-connected') {
+    return <NativeHostSetup onConnected={handleConnected} />;
   }
 
   return (

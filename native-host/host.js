@@ -30,6 +30,11 @@ function sendMessage(obj) {
 }
 
 readMessage((msg) => {
+  if (msg.action === 'ping') {
+    sendMessage({ type: 'pong' });
+    return;
+  }
+
   if (msg.action === 'cancel') {
     if (child) {
       child.kill();

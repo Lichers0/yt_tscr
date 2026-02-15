@@ -20,6 +20,36 @@ function getPort(): chrome.runtime.Port {
   return port;
 }
 
+// Check if the native host is reachable by sending a ping
+export function checkConnection(): Promise<boolean> {
+  return new Promise((resolve) => {
+    try {
+      const testPort = chrome.runtime.connectNative(HOST_NAME);
+      const timeout = setTimeout(() => {
+        testPort.disconnect();
+        resolve(false);
+      }, 3000);
+
+      testPort.onMessage.addListener((msg: any) => {
+        if (msg.type === 'pong') {
+          clearTimeout(timeout);
+          testPort.disconnect();
+          resolve(true);
+        }
+      });
+
+      testPort.onDisconnect.addListener(() => {
+        clearTimeout(timeout);
+        resolve(false);
+      });
+
+      testPort.postMessage({ action: 'ping' });
+    } catch {
+      resolve(false);
+    }
+  });
+}
+
 export function sendPrompt(text: string, callbacks: NativeStreamCallbacks): () => void {
   let cancelled = false;
 
