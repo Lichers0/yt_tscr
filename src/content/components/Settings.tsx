@@ -7,6 +7,19 @@ interface SettingsProps {
   onClose: () => void;
 }
 
+const AI_LANGUAGES = [
+  'Russian',
+  'English',
+  'Spanish',
+  'French',
+  'German',
+  'Chinese',
+  'Japanese',
+  'Korean',
+  'Portuguese',
+  'Italian',
+];
+
 export default function Settings({ settings, onUpdate, onClose }: SettingsProps) {
   const formats: ExportFormat[] = ['txt', 'srt', 'vtt'];
 
@@ -49,6 +62,18 @@ export default function Settings({ settings, onUpdate, onClose }: SettingsProps)
           />
           Autoscroll
         </label>
+      </div>
+      <div className="yt-tscr-settings-group">
+        <label>AI Response Language</label>
+        <select
+          className="yt-tscr-settings-select"
+          value={settings.aiLanguage}
+          onChange={(e) => onUpdate({ aiLanguage: e.target.value })}
+        >
+          {AI_LANGUAGES.map((lang) => (
+            <option key={lang} value={lang}>{lang}</option>
+          ))}
+        </select>
       </div>
     </div>
   );
