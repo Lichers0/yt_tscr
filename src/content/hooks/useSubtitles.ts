@@ -18,6 +18,25 @@ export function useSubtitles() {
   const [error, setError] = useState<string | null>(null);
   const videoIdRef = useRef<string | undefined>();
   const retriedRef = useRef(false);
+  const cachedTimedtextUrlRef = useRef<string | null>(null);
+
+  // Try fetching segments via cached timedtext URL (fallback path)
+  const tryFetchViaCachedUrl = useCallback(() => {
+    const url = cachedTimedtextUrlRef.current;
+    if (!url) return false;
+
+    fetchSubtitlesViaContent({ url })
+      .then((segs) => {
+        if (segs.length > 0) {
+          setSegments(segs);
+          setError(null);
+          setLoading(false);
+        }
+      })
+      .catch(() => {});
+
+    return true;
+  }, []);
 
   // Request subtitle data from service worker (uses MAIN world extraction)
   const requestSubtitleData = useCallback((retry = false) => {
@@ -32,10 +51,22 @@ export function useSubtitles() {
         setLoading(false);
         return;
       }
-      const { tracks: captionTracks, translationLanguages: transLangs } = response;
+      const { tracks: captionTracks, translationLanguages: transLangs, timedtextUrl } = response;
+
+      // Store cached timedtext URL for fallback
+      if (timedtextUrl) {
+        cachedTimedtextUrlRef.current = timedtextUrl;
+      }
+
       setTracks(captionTracks);
       setTranslationLanguages(transLangs);
+
       if (captionTracks.length === 0) {
+        // Tracks extraction failed — try cached timedtext URL before retrying
+        if (timedtextUrl) {
+          tryFetchViaCachedUrl();
+          return;
+        }
         if (!retry && !retriedRef.current) {
           retriedRef.current = true;
           setTimeout(() => requestSubtitleData(true), RETRY_DELAY_MS);
@@ -45,12 +76,13 @@ export function useSubtitles() {
         setLoading(false);
       }
     });
-  }, []);
+  }, [tryFetchViaCachedUrl]);
 
   // Reset state for a new video
   const resetForNewVideo = useCallback((videoId?: string) => {
     videoIdRef.current = videoId;
     retriedRef.current = false;
+    cachedTimedtextUrlRef.current = null;
     setTracks([]);
     setSegments([]);
     setSelectedTrackIndex(0);
@@ -73,11 +105,16 @@ export function useSubtitles() {
   useEffect(() => {
     const handler = (message: any) => {
       if (message.type === 'VIDEO_CHANGED') {
+        // Skip if video hasn't actually changed (dedup from content script + service worker)
+        if (message.videoId && message.videoId === videoIdRef.current) return;
         resetForNewVideo(message.videoId);
         setTimeout(() => requestSubtitleData(), 500);
       }
 
       if (message.type === 'TIMEDTEXT_URL' && message.url) {
+        // Only accept timedtext URL for the current video
+        if (message.videoId && videoIdRef.current && message.videoId !== videoIdRef.current) return;
+        cachedTimedtextUrlRef.current = message.url;
         fetchSubtitlesViaContent({ url: message.url })
           .then((segs) => {
             setSegments(segs);
@@ -102,6 +139,14 @@ export function useSubtitles() {
     setError(null);
     fetchSubtitlesViaContent({ baseUrl: track.baseUrl })
       .then(setSegments)
+      .catch((e) => {
+        // If fetching via track baseUrl fails, try cached timedtext URL
+        if (cachedTimedtextUrlRef.current) {
+          return fetchSubtitlesViaContent({ url: cachedTimedtextUrlRef.current })
+            .then(setSegments);
+        }
+        throw e;
+      })
       .catch((e) => setError(e.message))
       .finally(() => setLoading(false));
   }, [tracks, selectedTrackIndex]);

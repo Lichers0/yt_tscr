@@ -55,6 +55,14 @@ export default function App({ onClose }: AppProps) {
     setDisplaySegments(baseSegments);
   }, [baseSegments]);
 
+  // Clear translation state when video changes (tracks reset to empty)
+  useEffect(() => {
+    if (tracks.length === 0) {
+      clearTranslation();
+      setShowTranslated(false);
+    }
+  }, [tracks, clearTranslation]);
+
   const { currentTime, seekTo } = useVideoSync();
 
   const [showSettings, setShowSettings] = useState(false);
