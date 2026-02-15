@@ -13,6 +13,7 @@
   flex-direction: column;
   z-index: 9999;
   box-shadow: -2px 0 8px rgba(0, 0, 0, 0.4);
+  transition: transform 0.2s ease;
 }
 
 .yt-tscr-panel.hidden {
@@ -52,6 +53,7 @@
   padding: 4px 8px;
   border-radius: 4px;
   line-height: 1;
+  transition: background 0.2s, color 0.2s;
 }
 
 .yt-tscr-header-actions button:hover {
@@ -142,7 +144,7 @@
 }
 
 .yt-tscr-subtitle-list::-webkit-scrollbar-thumb {
-  background: #3a3a5a;
+  background: #444;
   border-radius: 3px;
 }
 
