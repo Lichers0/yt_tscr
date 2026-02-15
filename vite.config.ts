@@ -2,12 +2,12 @@ import { defineConfig } from 'vite';
 import react from '@vitejs/plugin-react';
 import { resolve } from 'path';
 
+// Panel + service-worker build (ESM, with code splitting)
 export default defineConfig({
   plugins: [react()],
   build: {
     rollupOptions: {
       input: {
-        content: resolve(__dirname, 'src/content/index.tsx'),
         panel: resolve(__dirname, 'src/panel/index.tsx'),
         'service-worker': resolve(__dirname, 'src/background/service-worker.ts'),
       },
