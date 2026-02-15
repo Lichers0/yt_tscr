@@ -97,7 +97,7 @@ export async function fetchSubtitleSegments(
     .map((e: any) => ({
       start: e.tStartMs / 1000,
       duration: (e.dDurationMs ?? 0) / 1000,
-      text: e.segs.map((s: any) => s.utf8).join(''),
+      text: e.segs.map((s: any) => s.utf8 ?? '').join(''),
     }))
     .filter((s: SubtitleSegment) => s.text.trim().length > 0);
 }
