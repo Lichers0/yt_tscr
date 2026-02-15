@@ -1,0 +1,223 @@
+/* Panel root */
+.yt-tscr-panel {
+  position: fixed;
+  top: 0;
+  right: 0;
+  width: 400px;
+  height: 100vh;
+  background: #1a1a2e;
+  color: #e0e0e0;
+  font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+  font-size: 14px;
+  display: flex;
+  flex-direction: column;
+  z-index: 9999;
+  box-shadow: -2px 0 8px rgba(0, 0, 0, 0.4);
+}
+
+.yt-tscr-panel.hidden {
+  display: none;
+}
+
+/* Header */
+.yt-tscr-header {
+  display: flex;
+  flex-direction: row;
+  align-items: center;
+  justify-content: space-between;
+  padding: 10px 14px;
+  border-bottom: 1px solid #2a2a4a;
+}
+
+.yt-tscr-header-title {
+  font-weight: 600;
+  font-size: 15px;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.yt-tscr-header-actions {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.yt-tscr-header-actions button {
+  background: transparent;
+  border: none;
+  color: #ccc;
+  font-size: 18px;
+  cursor: pointer;
+  padding: 4px 8px;
+  border-radius: 4px;
+  line-height: 1;
+}
+
+.yt-tscr-header-actions button:hover {
+  background: rgba(255, 255, 255, 0.1);
+  color: #fff;
+}
+
+/* Tabs */
+.yt-tscr-tabs {
+  display: flex;
+  flex-direction: row;
+  border-bottom: 1px solid #2a2a4a;
+}
+
+.yt-tscr-tab {
+  padding: 10px 16px;
+  background: transparent;
+  border: none;
+  border-bottom: 2px solid transparent;
+  color: #999;
+  cursor: pointer;
+  font-size: 13px;
+  transition: color 0.2s, border-color 0.2s;
+}
+
+.yt-tscr-tab:hover {
+  color: #ccc;
+}
+
+.yt-tscr-tab.active {
+  color: #e0e0e0;
+  border-bottom-color: #00bcd4;
+}
+
+/* Toolbar */
+.yt-tscr-toolbar {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  padding: 10px 14px;
+  align-items: center;
+  justify-content: center;
+  border-bottom: 1px solid #2a2a4a;
+}
+
+.yt-tscr-toolbar button {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 4px;
+  background: transparent;
+  border: none;
+  color: #00bcd4;
+  cursor: pointer;
+  padding: 6px 10px;
+  border-radius: 6px;
+  font-size: 11px;
+  transition: background 0.2s, color 0.2s;
+}
+
+.yt-tscr-toolbar button:hover {
+  background: rgba(0, 188, 212, 0.1);
+}
+
+.yt-tscr-toolbar button.active {
+  color: #ff9800;
+}
+
+.yt-tscr-toolbar button svg {
+  width: 20px;
+  height: 20px;
+}
+
+/* Subtitle list */
+.yt-tscr-subtitle-list {
+  flex: 1;
+  overflow-y: auto;
+  padding: 0;
+  margin: 0;
+}
+
+.yt-tscr-subtitle-list::-webkit-scrollbar {
+  width: 6px;
+}
+
+.yt-tscr-subtitle-list::-webkit-scrollbar-track {
+  background: transparent;
+}
+
+.yt-tscr-subtitle-list::-webkit-scrollbar-thumb {
+  background: #3a3a5a;
+  border-radius: 3px;
+}
+
+.yt-tscr-subtitle-block {
+  padding: 8px 14px;
+  cursor: pointer;
+  display: flex;
+  flex-direction: row;
+  gap: 10px;
+  align-items: flex-start;
+  transition: background 0.15s;
+}
+
+.yt-tscr-subtitle-block:hover {
+  background: rgba(0, 188, 212, 0.05);
+}
+
+.yt-tscr-subtitle-block.active {
+  background: rgba(0, 188, 212, 0.12);
+  font-weight: 600;
+}
+
+.yt-tscr-subtitle-icon {
+  color: #00bcd4;
+  flex-shrink: 0;
+  margin-top: 2px;
+}
+
+.yt-tscr-subtitle-time {
+  color: #00bcd4;
+  font-weight: 600;
+  white-space: nowrap;
+  flex-shrink: 0;
+  font-size: 13px;
+}
+
+.yt-tscr-subtitle-text {
+  line-height: 1.5;
+  flex: 1;
+}
+
+/* No subtitles message */
+.yt-tscr-no-subtitles {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex: 1;
+  color: #999;
+  font-size: 14px;
+  padding: 20px;
+  text-align: center;
+}
+
+/* Resize handle */
+.yt-tscr-resize-handle {
+  height: 6px;
+  cursor: ew-resize;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  position: absolute;
+  left: -3px;
+  top: 0;
+  bottom: 0;
+  width: 6px;
+}
+
+.yt-tscr-resize-handle::after {
+  content: '';
+  width: 2px;
+  height: 30px;
+  background: #3a3a5a;
+  border-radius: 1px;
+}
+
+.yt-tscr-resize-handle:hover::after {
+  background: #00bcd4;
+}
