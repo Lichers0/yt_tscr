@@ -6,6 +6,7 @@ export interface UserSettings {
   showTimestamps: boolean;
   autoscroll: boolean;
   panelOpen: boolean;
+  aiLanguage: string;
 }
 
 const DEFAULT_SETTINGS: UserSettings = {
@@ -13,6 +14,7 @@ const DEFAULT_SETTINGS: UserSettings = {
   showTimestamps: true,
   autoscroll: true,
   panelOpen: false,
+  aiLanguage: 'Russian',
 };
 
 export function useSettings() {
