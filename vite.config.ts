@@ -8,6 +8,7 @@ export default defineConfig({
     rollupOptions: {
       input: {
         content: resolve(__dirname, 'src/content/index.tsx'),
+        panel: resolve(__dirname, 'src/panel/index.tsx'),
         'service-worker': resolve(__dirname, 'src/background/service-worker.ts'),
       },
       output: {

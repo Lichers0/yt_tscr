@@ -1,15 +1,12 @@
 import { useState, useEffect } from 'react';
 import {
-  getPlayerResponseFromPage,
-  extractCaptionTracks,
-  extractTranslationLanguages,
   fetchSubtitleSegments,
   type CaptionTrack,
   type TranslationLanguage,
   type SubtitleSegment,
 } from '../utils/youtube-api';
 
-// Hook to load and manage subtitle tracks and segments
+// Hook to load and manage subtitle tracks and segments via messaging
 export function useSubtitles() {
   const [tracks, setTracks] = useState<CaptionTrack[]>([]);
   const [translationLanguages, setTranslationLanguages] = useState<TranslationLanguage[]>([]);
@@ -19,20 +16,29 @@ export function useSubtitles() {
   const [error, setError] = useState<string | null>(null);
 
   useEffect(() => {
-    const playerResponse = getPlayerResponseFromPage();
-    if (!playerResponse) {
-      setError('Could not extract subtitle data');
-      setLoading(false);
-      return;
-    }
-    const captionTracks = extractCaptionTracks(playerResponse);
-    const transLangs = extractTranslationLanguages(playerResponse);
-    setTracks(captionTracks);
-    setTranslationLanguages(transLangs);
-    if (captionTracks.length === 0) {
-      setError('Subtitles unavailable for this video');
-      setLoading(false);
-    }
+    // Request subtitle data from content script
+    chrome.tabs.query({ active: true, currentWindow: true }, (tabs) => {
+      const tabId = tabs[0]?.id;
+      if (!tabId) {
+        setError('No active YouTube tab found');
+        setLoading(false);
+        return;
+      }
+      chrome.tabs.sendMessage(tabId, { type: 'GET_SUBTITLE_DATA' }, (response) => {
+        if (chrome.runtime.lastError || !response) {
+          setError('Could not extract subtitle data');
+          setLoading(false);
+          return;
+        }
+        const { tracks: captionTracks, translationLanguages: transLangs } = response;
+        setTracks(captionTracks);
+        setTranslationLanguages(transLangs);
+        if (captionTracks.length === 0) {
+          setError('Subtitles unavailable for this video');
+          setLoading(false);
+        }
+      });
+    });
   }, []);
 
   useEffect(() => {

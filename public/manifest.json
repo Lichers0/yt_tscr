@@ -1,9 +1,9 @@
 {
   "manifest_version": 3,
   "name": "YouTube Subtitle Downloader",
-  "version": "1.0.0",
+  "version": "1.1.0",
   "description": "Download and view YouTube subtitles with video sync",
-  "permissions": ["activeTab", "storage", "downloads"],
+  "permissions": ["activeTab", "storage", "downloads", "sidePanel"],
   "host_permissions": ["https://www.youtube.com/*"],
   "background": {
     "service_worker": "service-worker.js"
@@ -15,6 +15,9 @@
       "run_at": "document_idle"
     }
   ],
+  "side_panel": {
+    "default_path": "panel.html"
+  },
   "icons": {
     "16": "icons/icon16.png",
     "48": "icons/icon48.png",

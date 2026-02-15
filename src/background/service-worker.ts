@@ -1,8 +1,12 @@
-chrome.runtime.onInstalled.addListener(() => {
-  console.log('YouTube Subtitle Downloader installed');
-});
+// Open side panel when button clicked
+chrome.runtime.onMessage.addListener((message, sender, sendResponse) => {
+  if (message.type === 'OPEN_SIDE_PANEL') {
+    if (sender.tab?.id) {
+      chrome.sidePanel.open({ tabId: sender.tab.id });
+    }
+    return;
+  }
 
-chrome.runtime.onMessage.addListener((message, _sender, sendResponse) => {
   if (message.type === 'download') {
     const { content, filename, mimeType } = message;
 
@@ -21,4 +25,11 @@ chrome.runtime.onMessage.addListener((message, _sender, sendResponse) => {
 
     return true; // async response
   }
+});
+
+// Enable side panel for YouTube tabs
+chrome.sidePanel.setPanelBehavior({ openPanelOnActionClick: true });
+
+chrome.runtime.onInstalled.addListener(() => {
+  console.log('YouTube Subtitle Downloader installed');
 });
