@@ -6,15 +6,18 @@ export function useTranslation(baseUrl: string, translationLanguages: Translatio
   const [translatedSegments, setTranslatedSegments] = useState<SubtitleSegment[] | null>(null);
   const [targetLang, setTargetLang] = useState<string | null>(null);
   const [loading, setLoading] = useState(false);
+  const [error, setError] = useState<string | null>(null);
 
   const translate = useCallback(async (langCode: string) => {
     setLoading(true);
+    setError(null);
     setTargetLang(langCode);
     try {
       const segments = await fetchSubtitleSegments(baseUrl, langCode);
       setTranslatedSegments(segments);
-    } catch {
+    } catch (e) {
       setTranslatedSegments(null);
+      setError(e instanceof Error ? e.message : 'Translation failed');
     } finally {
       setLoading(false);
     }
@@ -25,5 +28,5 @@ export function useTranslation(baseUrl: string, translationLanguages: Translatio
     setTargetLang(null);
   }, []);
 
-  return { translatedSegments, targetLang, loading, translate, clearTranslation };
+  return { translatedSegments, targetLang, loading, error, translate, clearTranslation };
 }

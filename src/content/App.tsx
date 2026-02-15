@@ -102,7 +102,15 @@ export default function App({ onClose }: AppProps) {
 
   const onCopy = useCallback(() => {
     const content = getFormattedContent();
-    navigator.clipboard.writeText(content);
+    navigator.clipboard.writeText(content).catch(() => {
+      // Fallback: use textarea trick
+      const textarea = document.createElement('textarea');
+      textarea.value = content;
+      document.body.appendChild(textarea);
+      textarea.select();
+      document.execCommand('copy');
+      document.body.removeChild(textarea);
+    });
   }, [getFormattedContent]);
 
   const onTranslate = useCallback(() => setShowTranslateDropdown((v) => !v), []);

@@ -1,6 +1,7 @@
 import { useRef, useEffect } from 'react';
 import SubtitleBlock from './SubtitleBlock';
 import type { SubtitleSegment } from '../utils/youtube-api';
+import { formatShortTimestamp } from '../utils/formatters';
 
 interface SubtitleListProps {
   segments: SubtitleSegment[];
@@ -8,13 +9,6 @@ interface SubtitleListProps {
   showTimestamps: boolean;
   autoscroll: boolean;
   onSeek: (time: number) => void;
-}
-
-// Format seconds into m:ss display
-function formatShortTime(seconds: number): string {
-  const m = Math.floor(seconds / 60);
-  const s = Math.floor(seconds % 60);
-  return `${m}:${String(s).padStart(2, '0')}`;
 }
 
 // Find the index of the currently active subtitle segment
@@ -44,7 +38,7 @@ export default function SubtitleList({
         <SubtitleBlock
           key={i}
           ref={i === activeIndex ? activeRef : undefined}
-          time={formatShortTime(seg.start)}
+          time={formatShortTimestamp(seg.start)}
           text={seg.text}
           isActive={i === activeIndex}
           showTimestamp={showTimestamps}

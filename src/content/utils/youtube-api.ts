@@ -62,16 +62,42 @@ export function buildTimedTextUrl(baseUrl: string, tlang?: string): string {
  * Try to extract ytInitialPlayerResponse from page scripts.
  */
 export function getPlayerResponseFromPage(): any | null {
+  // Try direct window property first (most reliable)
+  try {
+    const win = window as any;
+    if (win.ytInitialPlayerResponse) {
+      return win.ytInitialPlayerResponse;
+    }
+  } catch {}
+
+  // Fallback: parse from script tags
   const scripts = document.querySelectorAll('script');
   for (const script of scripts) {
     const text = script.textContent ?? '';
-    const match = text.match(/ytInitialPlayerResponse\s*=\s*(\{.+?\});/s);
-    if (match) {
-      try {
-        return JSON.parse(match[1]);
-      } catch {
-        continue;
+    const idx = text.indexOf('ytInitialPlayerResponse');
+    if (idx === -1) continue;
+
+    // Find the start of the JSON object
+    const jsonStart = text.indexOf('{', idx);
+    if (jsonStart === -1) continue;
+
+    // Balance braces to find the end
+    let depth = 0;
+    let jsonEnd = -1;
+    for (let i = jsonStart; i < text.length; i++) {
+      if (text[i] === '{') depth++;
+      else if (text[i] === '}') depth--;
+      if (depth === 0) {
+        jsonEnd = i + 1;
+        break;
       }
+    }
+    if (jsonEnd === -1) continue;
+
+    try {
+      return JSON.parse(text.substring(jsonStart, jsonEnd));
+    } catch {
+      continue;
     }
   }
   return null;

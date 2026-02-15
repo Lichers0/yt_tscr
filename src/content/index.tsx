@@ -56,9 +56,16 @@ function init() {
 document.addEventListener('yt-navigate-finish', () => {
   if (window.location.pathname === '/watch') {
     removePlayerButton();
-    isVisible = false;
+    // Unmount React to force fresh state on next open
+    if (root) {
+      root.unmount();
+      root = null;
+    }
     const container = document.getElementById(CONTAINER_ID);
-    if (container) container.style.display = 'none';
+    if (container) {
+      container.remove();
+    }
+    isVisible = false;
     init();
   }
 });
