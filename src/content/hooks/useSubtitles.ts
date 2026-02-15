@@ -16,7 +16,12 @@ export function useSubtitles() {
   const [selectedTrackIndex, setSelectedTrackIndex] = useState(0);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
+  const [videoId, setVideoId] = useState<string | null>(null);
+  const [videoTitle, setVideoTitle] = useState('Unknown Video');
   const videoIdRef = useRef<string | undefined>();
+  const segmentsRef = useRef<SubtitleSegment[]>([]);
+  // Keep ref in sync with state for use in message handlers
+  useEffect(() => { segmentsRef.current = segments; }, [segments]);
   const retriedRef = useRef(false);
   const cachedTimedtextUrlRef = useRef<string | null>(null);
 
@@ -51,7 +56,16 @@ export function useSubtitles() {
         setLoading(false);
         return;
       }
-      const { tracks: captionTracks, translationLanguages: transLangs, timedtextUrl } = response;
+      const { tracks: captionTracks, translationLanguages: transLangs, timedtextUrl, videoId: vid } = response;
+
+      // Store videoId and title from active tab
+      if (vid) {
+        videoIdRef.current = vid;
+        setVideoId(vid);
+      }
+      if (response.videoTitle) {
+        setVideoTitle(response.videoTitle);
+      }
 
       // Store cached timedtext URL for fallback
       if (timedtextUrl) {
@@ -79,8 +93,9 @@ export function useSubtitles() {
   }, [tryFetchViaCachedUrl]);
 
   // Reset state for a new video
-  const resetForNewVideo = useCallback((videoId?: string) => {
-    videoIdRef.current = videoId;
+  const resetForNewVideo = useCallback((newVideoId?: string) => {
+    videoIdRef.current = newVideoId;
+    setVideoId(newVideoId ?? null);
     retriedRef.current = false;
     cachedTimedtextUrlRef.current = null;
     setTracks([]);
@@ -115,13 +130,16 @@ export function useSubtitles() {
         // Only accept timedtext URL for the current video
         if (message.videoId && videoIdRef.current && message.videoId !== videoIdRef.current) return;
         cachedTimedtextUrlRef.current = message.url;
-        fetchSubtitlesViaContent({ url: message.url })
-          .then((segs) => {
-            setSegments(segs);
-            setError(null);
-            setLoading(false);
-          })
-          .catch(() => {});
+        // Only fetch via timedtext URL if we don't have segments yet (fallback path)
+        if (segmentsRef.current.length === 0) {
+          fetchSubtitlesViaContent({ url: message.url })
+            .then((segs) => {
+              setSegments(segs);
+              setError(null);
+              setLoading(false);
+            })
+            .catch(() => {});
+        }
       }
     };
 
@@ -155,6 +173,8 @@ export function useSubtitles() {
     tracks,
     translationLanguages,
     segments,
+    videoId,
+    videoTitle,
     selectedTrackIndex,
     setSelectedTrackIndex,
     loading,

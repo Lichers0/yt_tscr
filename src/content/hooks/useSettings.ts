@@ -7,6 +7,7 @@ export interface UserSettings {
   autoscroll: boolean;
   panelOpen: boolean;
   aiLanguage: string;
+  geminiApiKey: string;
 }
 
 const DEFAULT_SETTINGS: UserSettings = {
@@ -15,6 +16,7 @@ const DEFAULT_SETTINGS: UserSettings = {
   autoscroll: true,
   panelOpen: false,
   aiLanguage: 'Russian',
+  geminiApiKey: '',
 };
 
 export function useSettings() {

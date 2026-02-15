@@ -44,8 +44,16 @@ async function ensureContentScript(tabId: number) {
 
 async function handleGetSubtitleData() {
   const tabs = await chrome.tabs.query({ active: true, currentWindow: true });
-  const tabId = tabs[0]?.id;
-  if (!tabId) return { tracks: [], translationLanguages: [], timedtextUrl: null };
+  const tab = tabs[0];
+  const tabId = tab?.id;
+  if (!tabId) return { tracks: [], translationLanguages: [], timedtextUrl: null, videoId: null, videoTitle: null };
+
+  // Extract videoId and title from tab
+  let videoId: string | null = null;
+  try {
+    if (tab.url) videoId = new URL(tab.url).searchParams.get('v');
+  } catch {}
+  const videoTitle = (tab.title || '').replace(/ - YouTube$/, '').trim() || null;
 
   // Ensure content script is available for subsequent FETCH_SUBTITLES
   await ensureContentScript(tabId);
@@ -59,7 +67,7 @@ async function handleGetSubtitleData() {
       func: extractCaptionsInMainWorld,
     });
     const captions = results?.[0]?.result;
-    if (!captions) return { tracks: [], translationLanguages: [], timedtextUrl: cachedUrl };
+    if (!captions) return { tracks: [], translationLanguages: [], timedtextUrl: cachedUrl, videoId, videoTitle };
 
     // Wrap captions into playerResponse-like shape for reuse of extract functions
     const playerResponse = { captions };
@@ -67,9 +75,11 @@ async function handleGetSubtitleData() {
       tracks: extractCaptionTracks(playerResponse),
       translationLanguages: extractTranslationLanguages(playerResponse),
       timedtextUrl: cachedUrl,
+      videoId,
+      videoTitle,
     };
   } catch {
-    return { tracks: [], translationLanguages: [], timedtextUrl: cachedUrl };
+    return { tracks: [], translationLanguages: [], timedtextUrl: cachedUrl, videoId, videoTitle };
   }
 }
 
@@ -102,7 +112,11 @@ chrome.runtime.onMessage.addListener((message, sender, sendResponse) => {
   }
 });
 
-// Intercept timedtext requests to capture subtitle URLs
+// Intercept timedtext requests to capture subtitle URLs.
+// Track last notified URL per tab to prevent infinite loop:
+// webRequest intercept → TIMEDTEXT_URL → fetchSubtitles → webRequest intercept → ...
+const lastNotifiedTimedtextUrl = new Map<number, string>();
+
 chrome.webRequest.onBeforeRequest.addListener(
   (details) => {
     if (details.tabId < 0) return;
@@ -110,7 +124,12 @@ chrome.webRequest.onBeforeRequest.addListener(
       // Cache the URL for this tab
       timedtextCache.set(details.tabId, details.url);
 
+      // Deduplicate: only notify panel once per unique base URL (ignore fmt differences)
       const url = new URL(details.url);
+      const dedupeKey = url.searchParams.get('v') + ':' + url.searchParams.get('lang');
+      if (lastNotifiedTimedtextUrl.get(details.tabId) === dedupeKey) return;
+      lastNotifiedTimedtextUrl.set(details.tabId, dedupeKey);
+
       const videoId = url.searchParams.get('v') || undefined;
       chrome.runtime.sendMessage({
         type: 'TIMEDTEXT_URL',
@@ -136,6 +155,7 @@ chrome.tabs.onUpdated.addListener((tabId, changeInfo, tab) => {
 
     // Clear cached timedtext URL (new URL will be intercepted)
     timedtextCache.delete(tabId);
+    lastNotifiedTimedtextUrl.delete(tabId);
 
     chrome.runtime.sendMessage({
       type: 'VIDEO_CHANGED',
@@ -148,6 +168,7 @@ chrome.tabs.onUpdated.addListener((tabId, changeInfo, tab) => {
 chrome.tabs.onRemoved.addListener((tabId) => {
   timedtextCache.delete(tabId);
   lastVideoIdPerTab.delete(tabId);
+  lastNotifiedTimedtextUrl.delete(tabId);
 });
 
 chrome.sidePanel.setPanelBehavior({ openPanelOnActionClick: true });

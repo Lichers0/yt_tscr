@@ -1,8 +1,7 @@
 import { useState, useCallback, useRef } from 'react';
 import { useChatHistory } from './useChatHistory';
 import { buildPrompt } from '../utils/prompt-builder';
-import { sendPrompt } from '../utils/native-messaging';
-import type { ChatMessage } from '../utils/prompt-builder';
+import { sendPrompt } from '../utils/gemini-api';
 import type { SubtitleSegment } from '../utils/youtube-api';
 
 interface UseAiChatParams {
@@ -10,9 +9,10 @@ interface UseAiChatParams {
   segments: SubtitleSegment[];
   videoTitle: string;
   language: string;
+  apiKey: string;
 }
 
-export function useAiChat({ videoId, segments, videoTitle, language }: UseAiChatParams) {
+export function useAiChat({ videoId, segments, videoTitle, language, apiKey }: UseAiChatParams) {
   const { messages, loaded, addMessage, updateLastMessage, clearHistory } = useChatHistory(videoId);
   const [streaming, setStreaming] = useState(false);
   const cancelRef = useRef<(() => void) | null>(null);
@@ -20,9 +20,9 @@ export function useAiChat({ videoId, segments, videoTitle, language }: UseAiChat
 
   const send = useCallback(
     (userMessage: string) => {
-      if (streaming || !videoId || segments.length === 0) return;
+      if (streaming || !videoId || segments.length === 0 || !apiKey) return;
 
-      const prompt = buildPrompt({
+      const request = buildPrompt({
         segments,
         history: messages,
         userMessage,
@@ -38,7 +38,7 @@ export function useAiChat({ videoId, segments, videoTitle, language }: UseAiChat
       setStreaming(true);
       accumulatorRef.current = '';
 
-      const cancel = sendPrompt(prompt, {
+      const cancel = sendPrompt(apiKey, request, {
         onChunk: (text) => {
           accumulatorRef.current += text;
           updateLastMessage(accumulatorRef.current);
@@ -59,7 +59,7 @@ export function useAiChat({ videoId, segments, videoTitle, language }: UseAiChat
 
       cancelRef.current = cancel;
     },
-    [streaming, videoId, segments, messages, language, videoTitle, addMessage, updateLastMessage],
+    [streaming, videoId, segments, messages, language, videoTitle, apiKey, addMessage, updateLastMessage],
   );
 
   const cancel = useCallback(() => {

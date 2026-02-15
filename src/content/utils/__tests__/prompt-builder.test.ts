@@ -8,7 +8,7 @@ describe('buildPrompt', () => {
     { start: 2, duration: 3, text: 'This is a test' },
   ];
 
-  it('should build prompt with transcription and user question', () => {
+  it('should build request with systemInstruction and user message', () => {
     const result = buildPrompt({
       segments,
       history: [],
@@ -17,15 +17,19 @@ describe('buildPrompt', () => {
       videoTitle: 'Test Video',
     });
 
-    expect(result).toContain('Respond in Russian');
-    expect(result).toContain('Test Video');
-    expect(result).toContain('Hello world');
-    expect(result).toContain('This is a test');
-    expect(result).toContain('What is this about?');
-    expect(result).not.toContain('Conversation history:');
+    const systemText = result.systemInstruction.parts[0].text;
+    expect(systemText).toContain('Respond in Russian');
+    expect(systemText).toContain('Test Video');
+    expect(systemText).toContain('Hello world');
+    expect(systemText).toContain('This is a test');
+
+    // Only user message in contents (no history)
+    expect(result.contents).toHaveLength(1);
+    expect(result.contents[0].role).toBe('user');
+    expect(result.contents[0].parts[0].text).toBe('What is this about?');
   });
 
-  it('should include conversation history', () => {
+  it('should include conversation history in contents', () => {
     const result = buildPrompt({
       segments,
       history: [
@@ -37,10 +41,11 @@ describe('buildPrompt', () => {
       videoTitle: 'Test',
     });
 
-    expect(result).toContain('Conversation history:');
-    expect(result).toContain('User: Summarize');
-    expect(result).toContain('Assistant: This video is about testing');
-    expect(result).toContain('User: Tell me more');
+    // 2 history messages + 1 current user message
+    expect(result.contents).toHaveLength(3);
+    expect(result.contents[0]).toEqual({ role: 'user', parts: [{ text: 'Summarize' }] });
+    expect(result.contents[1]).toEqual({ role: 'model', parts: [{ text: 'This video is about testing' }] });
+    expect(result.contents[2]).toEqual({ role: 'user', parts: [{ text: 'Tell me more' }] });
   });
 
   it('should trim history to last 20 pairs when over 50 messages', () => {
@@ -57,11 +62,14 @@ describe('buildPrompt', () => {
       videoTitle: 'Test',
     });
 
-    // Last 40 messages (20 pairs) should be present, earlier ones should not
-    expect(result).toContain('msg 59');
-    expect(result).toContain('msg 20');
-    expect(result).not.toContain('msg 0');
-    expect(result).not.toContain('msg 19');
+    // 40 trimmed history + 1 current user message = 41
+    expect(result.contents).toHaveLength(41);
+
+    const allTexts = result.contents.map((c) => c.parts[0].text);
+    expect(allTexts).toContain('msg 59');
+    expect(allTexts).toContain('msg 20');
+    expect(allTexts).not.toContain('msg 0');
+    expect(allTexts).not.toContain('msg 19');
   });
 
   it('should strip timestamps from transcription', () => {
@@ -73,7 +81,8 @@ describe('buildPrompt', () => {
       videoTitle: 'Test',
     });
 
-    expect(result).not.toMatch(/0:00/);
-    expect(result).not.toMatch(/0:02/);
+    const systemText = result.systemInstruction.parts[0].text;
+    expect(systemText).not.toMatch(/0:00/);
+    expect(systemText).not.toMatch(/0:02/);
   });
 });

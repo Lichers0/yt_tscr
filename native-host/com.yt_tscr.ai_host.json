@@ -1,7 +1,0 @@
-{
-  "name": "com.yt_tscr.ai_host",
-  "description": "YouTube Transcriber AI Host",
-  "path": "HOST_PATH_PLACEHOLDER",
-  "type": "stdio",
-  "allowed_origins": ["chrome-extension://EXTENSION_ID_PLACEHOLDER/"]
-}

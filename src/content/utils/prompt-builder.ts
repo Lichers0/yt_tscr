@@ -1,4 +1,5 @@
 import type { SubtitleSegment } from './youtube-api';
+import type { GeminiRequest } from './gemini-api';
 
 export interface ChatMessage {
   role: 'user' | 'assistant';
@@ -16,11 +17,21 @@ export interface BuildPromptParams {
 const MAX_HISTORY_MESSAGES = 50;
 const TRIM_TO_MESSAGES = 40; // 20 pairs
 
-export function buildPrompt(params: BuildPromptParams): string {
+export function buildPrompt(params: BuildPromptParams): GeminiRequest {
   const { segments, history, userMessage, language, videoTitle } = params;
 
-  // Build plain text transcription (no timestamps)
   const transcription = segments.map((s) => s.text).join('\n');
+
+  const systemText = [
+    'You are an assistant that analyzes YouTube video transcriptions.',
+    `Respond in ${language}.`,
+    `The video title is "${videoTitle}".`,
+    '',
+    'Below is the full transcription:',
+    '---',
+    transcription,
+    '---',
+  ].join('\n');
 
   // Trim history if too long
   const trimmedHistory =
@@ -28,17 +39,24 @@ export function buildPrompt(params: BuildPromptParams): string {
       ? history.slice(-TRIM_TO_MESSAGES)
       : history;
 
-  let prompt = `You are an assistant that analyzes YouTube video transcriptions.\nRespond in ${language}. The video title is "${videoTitle}".\n\nBelow is the full transcription:\n---\n${transcription}\n---\n`;
-
-  if (trimmedHistory.length > 0) {
-    prompt += '\nConversation history:\n';
-    for (const msg of trimmedHistory) {
-      const role = msg.role === 'user' ? 'User' : 'Assistant';
-      prompt += `${role}: ${msg.content}\n`;
-    }
+  // Map chat history to Gemini contents format
+  const contents: GeminiRequest['contents'] = [];
+  for (const msg of trimmedHistory) {
+    if (!msg.content) continue;
+    contents.push({
+      role: msg.role === 'user' ? 'user' : 'model',
+      parts: [{ text: msg.content }],
+    });
   }
 
-  prompt += `\nUser: ${userMessage}`;
+  // Add current user message
+  contents.push({
+    role: 'user',
+    parts: [{ text: userMessage }],
+  });
 
-  return prompt;
+  return {
+    systemInstruction: { parts: [{ text: systemText }] },
+    contents,
+  };
 }

@@ -24,6 +24,8 @@ export default function App({ onClose }: AppProps) {
   const {
     tracks,
     segments,
+    videoId,
+    videoTitle,
     translationLanguages,
     selectedTrackIndex,
     setSelectedTrackIndex,
@@ -74,24 +76,6 @@ export default function App({ onClose }: AppProps) {
   // Derive values from persisted settings
   const { showTimestamps, autoscroll, format } = settings;
 
-  // Extract videoId from current URL
-  const videoId = useMemo(() => {
-    try {
-      const params = new URLSearchParams(window.location.search);
-      return params.get('v');
-    } catch {
-      return null;
-    }
-  }, [tracks]); // re-derive when tracks change (implies video change)
-
-  // Get video title
-  const videoTitle = useMemo(() => {
-    try {
-      return document.title.replace(' - YouTube', '').trim() || 'Unknown Video';
-    } catch {
-      return 'Unknown Video';
-    }
-  }, [tracks]);
 
   // Format current segments based on selected export format
   const getFormattedContent = useCallback(() => {
@@ -252,6 +236,7 @@ export default function App({ onClose }: AppProps) {
           segments={segments}
           videoTitle={videoTitle}
           language={settings.aiLanguage}
+          apiKey={settings.geminiApiKey}
         />
       )}
     </div>
