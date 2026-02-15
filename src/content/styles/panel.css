@@ -221,3 +221,68 @@
 .yt-tscr-resize-handle:hover::after {
   background: #00bcd4;
 }
+
+/* Translate dropdown */
+.yt-tscr-translate-dropdown {
+  padding: 8px 14px;
+  border-bottom: 1px solid #2a2a4a;
+  max-height: 300px;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.yt-tscr-translate-search {
+  background: #2a2a4a;
+  border: 1px solid #3a3a5a;
+  border-radius: 4px;
+  color: #e0e0e0;
+  padding: 6px 10px;
+  font-size: 13px;
+  outline: none;
+}
+
+.yt-tscr-translate-search:focus {
+  border-color: #00bcd4;
+}
+
+.yt-tscr-translate-list {
+  overflow-y: auto;
+  max-height: 240px;
+  display: flex;
+  flex-direction: column;
+}
+
+.yt-tscr-translate-item {
+  background: none;
+  border: none;
+  color: #ccc;
+  padding: 6px 10px;
+  text-align: left;
+  cursor: pointer;
+  font-size: 13px;
+  border-radius: 3px;
+}
+
+.yt-tscr-translate-item:hover {
+  background: rgba(255, 255, 255, 0.05);
+}
+
+.yt-tscr-translate-item.active {
+  color: #00bcd4;
+  font-weight: 600;
+}
+
+.yt-tscr-translate-original {
+  background: none;
+  border: 1px solid #00bcd4;
+  color: #00bcd4;
+  padding: 6px 10px;
+  border-radius: 4px;
+  cursor: pointer;
+  font-size: 13px;
+}
+
+.yt-tscr-translate-original:hover {
+  background: rgba(0, 188, 212, 0.1);
+}

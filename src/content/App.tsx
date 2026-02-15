@@ -1,8 +1,10 @@
 import { useState, useCallback } from 'react';
 import { useSubtitles } from './hooks/useSubtitles';
+import { useTranslation } from './hooks/useTranslation';
 import { useVideoSync } from './hooks/useVideoSync';
 import Header from './components/Header';
 import Toolbar, { type ExportFormat } from './components/Toolbar';
+import TranslateDropdown from './components/TranslateDropdown';
 import SubtitleList from './components/SubtitleList';
 import { formatTXT, formatSRT, formatVTT } from './utils/formatters';
 
@@ -16,11 +18,24 @@ export default function App({ onClose }: AppProps) {
   const {
     tracks,
     segments,
+    translationLanguages,
     selectedTrackIndex,
     setSelectedTrackIndex,
     loading,
     error,
   } = useSubtitles();
+
+  const baseUrl = tracks[selectedTrackIndex]?.baseUrl ?? '';
+  const {
+    translatedSegments,
+    targetLang,
+    loading: translating,
+    translate,
+    clearTranslation,
+  } = useTranslation(baseUrl, translationLanguages);
+
+  // Use translated segments when available, otherwise original
+  const displaySegments = translatedSegments ?? segments;
 
   const { currentTime, seekTo } = useVideoSync();
 
@@ -34,13 +49,13 @@ export default function App({ onClose }: AppProps) {
   const getFormattedContent = useCallback(() => {
     switch (format) {
       case 'srt':
-        return formatSRT(segments);
+        return formatSRT(displaySegments);
       case 'vtt':
-        return formatVTT(segments);
+        return formatVTT(displaySegments);
       default:
-        return formatTXT(segments, { timestamps: showTimestamps });
+        return formatTXT(displaySegments, { timestamps: showTimestamps });
     }
-  }, [segments, format, showTimestamps]);
+  }, [displaySegments, format, showTimestamps]);
 
   // Toolbar action handlers
   const onToggleTimestamps = useCallback(() => setShowTimestamps((v) => !v), []);
@@ -77,18 +92,18 @@ export default function App({ onClose }: AppProps) {
 
   // Render body content based on current state
   const renderBody = () => {
-    if (loading) {
+    if (loading || translating) {
       return <div className="yt-tscr-no-subtitles">Loading subtitles...</div>;
     }
     if (error) {
       return <div className="yt-tscr-no-subtitles">{error}</div>;
     }
-    if (segments.length === 0) {
+    if (displaySegments.length === 0) {
       return <div className="yt-tscr-no-subtitles">Subtitles unavailable for this video</div>;
     }
     return (
       <SubtitleList
-        segments={segments}
+        segments={displaySegments}
         currentTime={currentTime}
         showTimestamps={showTimestamps}
         autoscroll={autoscroll}
@@ -120,6 +135,20 @@ export default function App({ onClose }: AppProps) {
         onExtend={onExtend}
         onOpenSettings={onOpenSettings}
       />
+      {showTranslateDropdown && translationLanguages.length > 0 && (
+        <TranslateDropdown
+          languages={translationLanguages}
+          currentLang={targetLang}
+          onSelect={(langCode) => {
+            translate(langCode);
+            setShowTranslateDropdown(false);
+          }}
+          onClearTranslation={() => {
+            clearTranslation();
+            setShowTranslateDropdown(false);
+          }}
+        />
+      )}
       {renderBody()}
     </div>
   );
