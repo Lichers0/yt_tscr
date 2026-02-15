@@ -144,21 +144,22 @@ export default function App({ onClose }: AppProps) {
     if (loading || translating) {
       return <div className="yt-tscr-no-subtitles">Loading subtitles...</div>;
     }
+    // Show segments if available, even if tracks extraction had an error
+    if (displaySegments.length > 0) {
+      return (
+        <SubtitleList
+          segments={displaySegments}
+          currentTime={currentTime}
+          showTimestamps={showTimestamps}
+          autoscroll={autoscroll}
+          onSeek={seekTo}
+        />
+      );
+    }
     if (error) {
       return <div className="yt-tscr-no-subtitles">{error}</div>;
     }
-    if (displaySegments.length === 0) {
-      return <div className="yt-tscr-no-subtitles">Subtitles unavailable for this video</div>;
-    }
-    return (
-      <SubtitleList
-        segments={displaySegments}
-        currentTime={currentTime}
-        showTimestamps={showTimestamps}
-        autoscroll={autoscroll}
-        onSeek={seekTo}
-      />
-    );
+    return <div className="yt-tscr-no-subtitles">Subtitles unavailable for this video</div>;
   };
 
   return (

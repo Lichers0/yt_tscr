@@ -20,40 +20,31 @@ export function useSubtitles() {
   const videoIdRef = useRef<string | undefined>();
   const retriedRef = useRef(false);
 
-  // Request subtitle data from content script
+  // Request subtitle data from service worker (uses MAIN world extraction)
   const requestSubtitleData = useCallback((retry = false) => {
-    chrome.tabs.query({ active: true, currentWindow: true }, (tabs) => {
-      const tabId = tabs[0]?.id;
-      if (!tabId) {
-        setError('No active YouTube tab found');
+    chrome.runtime.sendMessage({ type: 'GET_SUBTITLE_DATA' }, (response) => {
+      if (chrome.runtime.lastError || !response) {
+        if (!retry && !retriedRef.current) {
+          retriedRef.current = true;
+          setTimeout(() => requestSubtitleData(true), RETRY_DELAY_MS);
+          return;
+        }
+        setError('Could not extract subtitle data');
         setLoading(false);
         return;
       }
-      chrome.tabs.sendMessage(tabId, { type: 'GET_SUBTITLE_DATA' }, (response) => {
-        if (chrome.runtime.lastError || !response) {
-          if (!retry && !retriedRef.current) {
-            // Retry once after delay — page may not be ready yet
-            retriedRef.current = true;
-            setTimeout(() => requestSubtitleData(true), RETRY_DELAY_MS);
-            return;
-          }
-          setError('Could not extract subtitle data');
-          setLoading(false);
+      const { tracks: captionTracks, translationLanguages: transLangs } = response;
+      setTracks(captionTracks);
+      setTranslationLanguages(transLangs);
+      if (captionTracks.length === 0) {
+        if (!retry && !retriedRef.current) {
+          retriedRef.current = true;
+          setTimeout(() => requestSubtitleData(true), RETRY_DELAY_MS);
           return;
         }
-        const { tracks: captionTracks, translationLanguages: transLangs } = response;
-        setTracks(captionTracks);
-        setTranslationLanguages(transLangs);
-        if (captionTracks.length === 0) {
-          if (!retry && !retriedRef.current) {
-            retriedRef.current = true;
-            setTimeout(() => requestSubtitleData(true), RETRY_DELAY_MS);
-            return;
-          }
-          setError('Subtitles unavailable for this video');
-          setLoading(false);
-        }
-      });
+        setError('Subtitles unavailable for this video');
+        setLoading(false);
+      }
     });
   }, []);
 
@@ -84,33 +75,24 @@ export function useSubtitles() {
     const handler = (message: any) => {
       if (message.type === 'VIDEO_CHANGED') {
         resetForNewVideo(message.videoId);
-        // Small delay to let new page content settle
         setTimeout(() => requestSubtitleData(), 500);
       }
 
       if (message.type === 'TIMEDTEXT_URL' && message.url) {
         // Intercepted a real timedtext URL — fetch subtitles directly
-        setLoading(true);
-        setError(null);
         fetchSubtitleSegmentsFromUrl(message.url)
           .then((segs) => {
             setSegments(segs);
+            setError(null);
             setLoading(false);
           })
-          .catch(() => {
-            // Timedtext URL failed — fall back to normal flow
-          });
-
-        // Also request tracks metadata if we don't have them yet
-        if (tracks.length === 0) {
-          requestSubtitleData();
-        }
+          .catch(() => {});
       }
     };
 
     chrome.runtime.onMessage.addListener(handler);
     return () => chrome.runtime.onMessage.removeListener(handler);
-  }, [tracks.length, resetForNewVideo, requestSubtitleData]);
+  }, [resetForNewVideo, requestSubtitleData]);
 
   // Fetch segments when track selection changes
   useEffect(() => {

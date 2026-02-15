@@ -1,28 +1,9 @@
 import { injectPlayerButton, removePlayerButton } from './utils/dom-inject';
-import {
-  getPlayerResponseFromPage,
-  extractCaptionTracks,
-  extractTranslationLanguages,
-} from './utils/youtube-api';
 
-// Extract subtitle data and send to side panel on request
-chrome.runtime.onMessage.addListener((message, _sender, sendResponse) => {
-  if (message.type === 'GET_SUBTITLE_DATA') {
-    const playerResponse = getPlayerResponseFromPage();
-    if (!playerResponse) {
-      sendResponse({ tracks: [], translationLanguages: [] });
-      return;
-    }
-    const tracks = extractCaptionTracks(playerResponse);
-    const translationLanguages = extractTranslationLanguages(playerResponse);
-    sendResponse({ tracks, translationLanguages });
-    return;
-  }
-
+chrome.runtime.onMessage.addListener((message) => {
   if (message.type === 'SEEK_TO') {
     const video = document.querySelector('video');
     if (video) video.currentTime = message.time;
-    return;
   }
 });
 
