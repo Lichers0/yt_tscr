@@ -3,11 +3,12 @@ import { useSubtitles } from './hooks/useSubtitles';
 import { useTranslation } from './hooks/useTranslation';
 import { useVideoSync } from './hooks/useVideoSync';
 import { useSettings } from './hooks/useSettings';
-import Header from './components/Header';
+import Header, { type PanelView } from './components/Header';
 import Toolbar, { type ExportFormat } from './components/Toolbar';
 import TranslateDropdown from './components/TranslateDropdown';
 import Settings from './components/Settings';
 import SubtitleList from './components/SubtitleList';
+import AiChat from './components/AiChat';
 import { formatTXT, formatSRT, formatVTT } from './utils/formatters';
 import { shortenSegments, extendSegments } from './utils/segment-transform';
 
@@ -49,6 +50,8 @@ export default function App({ onClose }: AppProps) {
   const [displaySegments, setDisplaySegments] = useState(baseSegments);
   // Whether showing original (false) or translated (true) segments
   const [showTranslated, setShowTranslated] = useState(false);
+  // Active panel view
+  const [activeView, setActiveView] = useState<PanelView>('subtitles');
 
   // Reset display segments when base changes
   useEffect(() => {
@@ -70,6 +73,25 @@ export default function App({ onClose }: AppProps) {
 
   // Derive values from persisted settings
   const { showTimestamps, autoscroll, format } = settings;
+
+  // Extract videoId from current URL
+  const videoId = useMemo(() => {
+    try {
+      const params = new URLSearchParams(window.location.search);
+      return params.get('v');
+    } catch {
+      return null;
+    }
+  }, [tracks]); // re-derive when tracks change (implies video change)
+
+  // Get video title
+  const videoTitle = useMemo(() => {
+    try {
+      return document.title.replace(' - YouTube', '').trim() || 'Unknown Video';
+    } catch {
+      return 'Unknown Video';
+    }
+  }, [tracks]);
 
   // Format current segments based on selected export format
   const getFormattedContent = useCallback(() => {
@@ -147,8 +169,10 @@ export default function App({ onClose }: AppProps) {
   }, []);
   const onOpenSettings = useCallback(() => setShowSettings((v) => !v), []);
 
+  const hasSubtitles = segments.length > 0;
+
   // Render body content based on current state
-  const renderBody = () => {
+  const renderSubtitlesBody = () => {
     if (loading || translating) {
       return <div className="yt-tscr-no-subtitles">Loading subtitles...</div>;
     }
@@ -177,44 +201,59 @@ export default function App({ onClose }: AppProps) {
         selectedTrackIndex={selectedTrackIndex}
         onSelectTrack={setSelectedTrackIndex}
         onClose={onClose}
+        activeView={activeView}
+        onChangeView={setActiveView}
+        hasSubtitles={hasSubtitles}
       />
-      <Toolbar
-        showTimestamps={showTimestamps}
-        autoscroll={autoscroll}
-        format={format}
-        onToggleTimestamps={onToggleTimestamps}
-        onToggleAutoscroll={onToggleAutoscroll}
-        onCycleFormat={onCycleFormat}
-        onDownload={onDownload}
-        onCopy={onCopy}
-        onTranslate={onTranslate}
-        onToggleDisplay={onToggleDisplay}
-        onShorten={onShorten}
-        onExtend={onExtend}
-        onOpenSettings={onOpenSettings}
-      />
-      {showTranslateDropdown && translationLanguages.length > 0 && (
-        <TranslateDropdown
-          languages={translationLanguages}
-          currentLang={targetLang}
-          onSelect={(langCode) => {
-            translate(langCode);
-            setShowTranslateDropdown(false);
-          }}
-          onClearTranslation={() => {
-            clearTranslation();
-            setShowTranslateDropdown(false);
-          }}
+      {activeView === 'subtitles' && (
+        <>
+          <Toolbar
+            showTimestamps={showTimestamps}
+            autoscroll={autoscroll}
+            format={format}
+            onToggleTimestamps={onToggleTimestamps}
+            onToggleAutoscroll={onToggleAutoscroll}
+            onCycleFormat={onCycleFormat}
+            onDownload={onDownload}
+            onCopy={onCopy}
+            onTranslate={onTranslate}
+            onToggleDisplay={onToggleDisplay}
+            onShorten={onShorten}
+            onExtend={onExtend}
+            onOpenSettings={onOpenSettings}
+          />
+          {showTranslateDropdown && translationLanguages.length > 0 && (
+            <TranslateDropdown
+              languages={translationLanguages}
+              currentLang={targetLang}
+              onSelect={(langCode) => {
+                translate(langCode);
+                setShowTranslateDropdown(false);
+              }}
+              onClearTranslation={() => {
+                clearTranslation();
+                setShowTranslateDropdown(false);
+              }}
+            />
+          )}
+          {showSettings && (
+            <Settings
+              settings={settings}
+              onUpdate={updateSettings}
+              onClose={() => setShowSettings(false)}
+            />
+          )}
+          {renderSubtitlesBody()}
+        </>
+      )}
+      {activeView === 'ai-chat' && (
+        <AiChat
+          videoId={videoId}
+          segments={segments}
+          videoTitle={videoTitle}
+          language={settings.aiLanguage}
         />
       )}
-      {showSettings && (
-        <Settings
-          settings={settings}
-          onUpdate={updateSettings}
-          onClose={() => setShowSettings(false)}
-        />
-      )}
-      {renderBody()}
     </div>
   );
 }
