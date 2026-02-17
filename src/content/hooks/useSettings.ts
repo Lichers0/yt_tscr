@@ -8,6 +8,8 @@ export interface UserSettings {
   panelOpen: boolean;
   aiLanguage: string;
   geminiApiKey: string;
+  aiProvider: 'gemini' | 'openai';
+  openaiApiKey: string;
 }
 
 const DEFAULT_SETTINGS: UserSettings = {
@@ -17,6 +19,8 @@ const DEFAULT_SETTINGS: UserSettings = {
   panelOpen: false,
   aiLanguage: 'Russian',
   geminiApiKey: '',
+  aiProvider: 'gemini',
+  openaiApiKey: '',
 };
 
 export function useSettings() {

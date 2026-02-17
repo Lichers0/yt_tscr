@@ -2,7 +2,7 @@ import { useEffect, useRef, useState, useCallback } from 'react';
 import { useAiChat } from '../hooks/useAiChat';
 import ChatMessage from './ChatMessage';
 import ChatInput, { SUMMARY_PROMPT } from './ChatInput';
-import { TrashIcon } from './icons';
+import { TrashIcon, CopyIcon } from './icons';
 import type { SubtitleSegment } from '../utils/youtube-api';
 
 interface AiChatProps {
@@ -11,15 +11,17 @@ interface AiChatProps {
   videoTitle: string;
   language: string;
   apiKey: string;
+  provider: 'gemini' | 'openai';
 }
 
-export default function AiChat({ videoId, segments, videoTitle, language, apiKey }: AiChatProps) {
+export default function AiChat({ videoId, segments, videoTitle, language, apiKey, provider }: AiChatProps) {
   const { messages, streaming, send, clearHistory } = useAiChat({
     videoId,
     segments,
     videoTitle,
     language,
     apiKey,
+    provider,
   });
 
   const listRef = useRef<HTMLDivElement>(null);
@@ -55,6 +57,14 @@ export default function AiChat({ videoId, segments, videoTitle, language, apiKey
     };
   }, []);
 
+  const handleCopy = useCallback(() => {
+    if (messages.length === 0) return;
+    const text = messages
+      .map((msg) => `${msg.role === 'user' ? 'You' : 'AI'}:\n${msg.content}`)
+      .join('\n\n');
+    navigator.clipboard.writeText(text);
+  }, [messages]);
+
   const handleSummary = useCallback(() => {
     send(SUMMARY_PROMPT);
   }, [send]);
@@ -70,7 +80,7 @@ export default function AiChat({ videoId, segments, videoTitle, language, apiKey
   if (!apiKey) {
     return (
       <div className="yt-tscr-no-subtitles">
-        Enter your Gemini API key in Settings to use AI Chat
+        Enter your {provider === 'openai' ? 'OpenAI' : 'Gemini'} API key in Settings to use AI Chat
       </div>
     );
   }
@@ -78,6 +88,14 @@ export default function AiChat({ videoId, segments, videoTitle, language, apiKey
   return (
     <div className="yt-tscr-chat">
       <div className="yt-tscr-chat-toolbar">
+        <button
+          className="yt-tscr-chat-copy"
+          onClick={handleCopy}
+          title="Copy chat to clipboard"
+          disabled={messages.length === 0}
+        >
+          <CopyIcon />
+        </button>
         <button
           className={`yt-tscr-chat-clear ${confirmClear ? 'confirm' : ''}`}
           onClick={handleClear}

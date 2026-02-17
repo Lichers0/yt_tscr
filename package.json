@@ -1,6 +1,6 @@
 {
   "name": "yt_tscr",
-  "version": "1.4.0",
+  "version": "1.5.0",
   "description": "Download and view YouTube subtitles with video sync",
   "scripts": {
     "dev": "vite build --watch && vite build -c vite.config.content.ts --watch",

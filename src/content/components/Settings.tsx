@@ -1,6 +1,14 @@
-import { useState } from 'react';
 import type { UserSettings } from '../hooks/useSettings';
 import type { ExportFormat } from './Toolbar';
+
+// Key icon with external arrow
+function GetKeyIcon() {
+  return (
+    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+      <path d="M21 2l-2 2m-7.61 7.61a5.5 5.5 0 1 1-7.778 7.778 5.5 5.5 0 0 1 7.777-7.777zm0 0L15.5 7.5m0 0l3 3L22 7l-3-3m-3.5 3.5L19 4" />
+    </svg>
+  );
+}
 
 interface SettingsProps {
   settings: UserSettings;
@@ -23,8 +31,6 @@ const AI_LANGUAGES = [
 
 export default function Settings({ settings, onUpdate, onClose }: SettingsProps) {
   const formats: ExportFormat[] = ['txt', 'srt', 'vtt'];
-  const [showKey, setShowKey] = useState(false);
-
   return (
     <div className="yt-tscr-settings">
       <div className="yt-tscr-settings-header">
@@ -32,31 +38,52 @@ export default function Settings({ settings, onUpdate, onClose }: SettingsProps)
         <button onClick={onClose}>&times;</button>
       </div>
       <div className="yt-tscr-settings-group">
-        <label>Gemini API Key</label>
-        <div className="yt-tscr-settings-apikey">
-          <input
-            type={showKey ? 'text' : 'password'}
-            className="yt-tscr-settings-input"
-            value={settings.geminiApiKey}
-            onChange={(e) => onUpdate({ geminiApiKey: e.target.value })}
-            placeholder="Enter your API key"
-          />
+        <label>AI Provider</label>
+        <div className="yt-tscr-settings-formats">
           <button
-            className="yt-tscr-settings-toggle-key"
-            onClick={() => setShowKey((v) => !v)}
-            title={showKey ? 'Hide key' : 'Show key'}
+            className={settings.aiProvider === 'gemini' ? 'active' : ''}
+            onClick={() => onUpdate({ aiProvider: 'gemini' })}
           >
-            {showKey ? '🙈' : '👁'}
+            Gemini
+          </button>
+          <button
+            className={settings.aiProvider === 'openai' ? 'active' : ''}
+            onClick={() => onUpdate({ aiProvider: 'openai' })}
+          >
+            OpenAI
           </button>
         </div>
-        <a
-          className="yt-tscr-settings-link"
-          href="https://aistudio.google.com/apikey"
-          target="_blank"
-          rel="noopener noreferrer"
-        >
-          Get a key from Google AI Studio
-        </a>
+      </div>
+      <div className="yt-tscr-settings-group">
+        <label>{settings.aiProvider === 'openai' ? 'OpenAI' : 'Gemini'} API Key</label>
+        <div className="yt-tscr-settings-apikey">
+          <input
+            type="password"
+            className="yt-tscr-settings-input"
+            value={settings.aiProvider === 'openai' ? settings.openaiApiKey : settings.geminiApiKey}
+            onChange={(e) =>
+              onUpdate(
+                settings.aiProvider === 'openai'
+                  ? { openaiApiKey: e.target.value }
+                  : { geminiApiKey: e.target.value },
+              )
+            }
+            placeholder="Enter your API key"
+          />
+          <a
+            className="yt-tscr-settings-link"
+            href={
+              settings.aiProvider === 'openai'
+                ? 'https://platform.openai.com/api-keys'
+                : 'https://aistudio.google.com/apikey'
+            }
+            target="_blank"
+            rel="noopener noreferrer"
+            title="Get API key"
+          >
+            <GetKeyIcon />
+          </a>
+        </div>
       </div>
       <div className="yt-tscr-settings-group">
         <label>Default Format</label>

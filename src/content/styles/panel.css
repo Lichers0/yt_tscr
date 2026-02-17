@@ -378,7 +378,7 @@ body {
   border-bottom: 1px solid #2a2a4a;
 }
 
-.yt-tscr-chat-clear {
+.yt-tscr-chat-toolbar button {
   background: transparent;
   border: none;
   color: #999;
@@ -389,9 +389,14 @@ body {
   transition: background 0.2s, color 0.2s;
 }
 
-.yt-tscr-chat-clear:hover {
+.yt-tscr-chat-toolbar button:hover {
   background: rgba(255, 255, 255, 0.1);
   color: #e0e0e0;
+}
+
+.yt-tscr-chat-toolbar button:disabled {
+  opacity: 0.4;
+  cursor: default;
 }
 
 .yt-tscr-chat-clear.confirm {
@@ -466,8 +471,17 @@ body {
 .yt-tscr-chat-msg-content h3 { font-size: 14px; }
 .yt-tscr-chat-msg-content h4 { font-size: 13px; }
 
+.yt-tscr-chat-msg-content p {
+  margin: 2px 0;
+}
+
+.yt-tscr-chat-msg-content ul,
+.yt-tscr-chat-msg-content ol {
+  margin: 2px 0;
+  padding-left: 20px;
+}
+
 .yt-tscr-chat-msg-content li {
-  margin-left: 16px;
   margin-bottom: 2px;
 }
 
@@ -584,7 +598,8 @@ body {
 /* API Key Settings */
 .yt-tscr-settings-apikey {
   display: flex;
-  gap: 4px;
+  align-items: center;
+  gap: 8px;
   margin-top: 4px;
 }
 
@@ -619,9 +634,8 @@ body {
 }
 
 .yt-tscr-settings-link {
-  display: inline-block;
-  margin-top: 4px;
-  font-size: 12px;
+  display: inline-flex;
+  flex-shrink: 0;
   color: #00bcd4;
   text-decoration: none;
 }

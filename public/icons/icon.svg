@@ -1,0 +1,10 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 128 128">
+  <!-- Background rounded square -->
+  <rect x="4" y="4" width="120" height="120" rx="24" fill="#1a1a2e"/>
+  <!-- Play triangle (YouTube reference) -->
+  <polygon points="30,32 30,96 72,64" fill="#ff4444" opacity="0.9"/>
+  <!-- Subtitle lines -->
+  <rect x="48" y="72" width="60" height="6" rx="3" fill="#00bcd4"/>
+  <rect x="48" y="84" width="44" height="6" rx="3" fill="#00bcd4" opacity="0.6"/>
+  <rect x="48" y="96" width="52" height="6" rx="3" fill="#00bcd4" opacity="0.35"/>
+</svg>

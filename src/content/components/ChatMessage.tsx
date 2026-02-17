@@ -5,9 +5,9 @@ interface ChatMessageProps {
   streaming?: boolean;
 }
 
-// Minimal markdown: **bold**, headings, lists, line breaks
+// Minimal markdown: **bold**, headings, lists, paragraphs
 function renderMarkdown(text: string): string {
-  return text
+  const result = text
     // Headings
     .replace(/^### (.+)$/gm, '<h4>$1</h4>')
     .replace(/^## (.+)$/gm, '<h3>$1</h3>')
@@ -22,6 +22,15 @@ function renderMarkdown(text: string): string {
     .replace(/^\d+\. (.+)$/gm, '<li>$1</li>')
     // Line breaks
     .replace(/\n/g, '<br/>');
+
+  // Wrap consecutive <li> items in <ul>, remove surrounding <br/>
+  return result
+    .replace(/((?:<li>.*?<\/li>)(?:<br\/>)?)+/g, (match) => {
+      const cleaned = match.replace(/<br\/>/g, '');
+      return `<ul>${cleaned}</ul>`;
+    })
+    .replace(/<br\/><ul>/g, '<ul>')
+    .replace(/<\/ul><br\/>/g, '</ul>');
 }
 
 export default function ChatMessage({ message, streaming }: ChatMessageProps) {

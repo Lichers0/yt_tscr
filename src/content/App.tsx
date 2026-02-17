@@ -184,7 +184,6 @@ export default function App({ onClose }: AppProps) {
         tracks={tracks}
         selectedTrackIndex={selectedTrackIndex}
         onSelectTrack={setSelectedTrackIndex}
-        onClose={onClose}
         activeView={activeView}
         onChangeView={setActiveView}
         hasSubtitles={hasSubtitles}
@@ -236,7 +235,8 @@ export default function App({ onClose }: AppProps) {
           segments={segments}
           videoTitle={videoTitle}
           language={settings.aiLanguage}
-          apiKey={settings.geminiApiKey}
+          apiKey={settings.aiProvider === 'openai' ? settings.openaiApiKey : settings.geminiApiKey}
+          provider={settings.aiProvider}
         />
       )}
     </div>
